@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Com Você</title>
+  <style>
+    body {
+      background-color: #fff0f5;
+      font-family: 'Georgia', serif;
+      color: #8b0000;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      text-align: center;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      padding: 40px 30px;
+      width: 90%;
+      max-width: 600px;
+    }
+
+    h1 {
+      color: #d63384;
+      margin-bottom: 20px;
+    }
+
+    .frase {
+      font-size: 1.5em;
+      line-height: 1.6em;
+      opacity: 0;
+      transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+      min-height: 100px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform: translateY(6px);
+    }
+
+    .frase.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button {
+      background: #ff69b4;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 1em;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .heart {
+      font-size: 2em;
+      color: #ff69b4;
+      animation: pulse 1.2s infinite;
+      margin-top: 24px;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    /* versão responsiva: garantir legibilidade em telas pequenas */
+    @media (max-width: 420px) {
+      .frase { font-size: 1.15em; min-height: 90px; }
+      button { padding: 8px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💖 Com Você 💖</h1>
+
+    <div id="frase" class="frase" aria-live="polite"></div>
+
+    <div class="controls">
+      <button id="playBtn" aria-pressed="false">▶️ Play</button>
+      <button id="pauseBtn" style="display:none">⏸️ Pausar</button>
+    </div>
+
+    <div class="heart">❤️</div>
+  </div>
+
+  <!-- áudio (coloque o arquivo musica.mp3 na mesma pasta) -->
+  <audio id="musica" src="musica.mp3.mp3"></audio>
+
+  <script>
+    const frases = [
+      "Você é tudo o que eu preciso.",
+      "Com você, eu sou inteiro.",
+      "Nada faz sentido sem você ao meu lado.",
+      "O mundo é mais bonito desde que te encontrei.",
+      "Você é meu lugar seguro.",
+      "Cada batida do meu coração chama por você.",
+      "Eu não preciso de mais ninguém, só você.",
+      "A vida é mais leve com você.",
+      "Com você, até o silêncio é perfeito.",
+      "Todos os dias sonho com você.",
+      "Agradeço a Deus por ter colocado você na minha vida, amor.",
+      "A gente vai casar, amor.",
+      "Eu te amo muito, meu amor.",
+      "Eu e você pra sempre, amor."
+    ];
+
+    const bpm = 86; // ajuste se a música tiver outro BPM
+    const batidasPorFrase = 4; // mudar se quiser trocar mais rápido/lento
+    const intervalo = (60000 / bpm) * batidasPorFrase; // ms entre frases
+
+    const fraseElement = document.getElementById('frase');
+    const audio = document.getElementById('musica');
+    const playBtn = document.getElementById('playBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+
+    let index = 0;
+    let fraseTimer = null;
+
+    function mostrarFrase() {
+      // animação de desaparecer e aparecer
+      fraseElement.classList.remove('show');
+      setTimeout(() => {
+        fraseElement.textContent = frases[index];
+        fraseElement.classList.add('show');
+        index = (index + 1) % frases.length;
+      }, 200);
+    }
+
+    function iniciarSequencia() {
+      // mostra imediatamente a primeira frase ao iniciar
+      mostrarFrase();
+      // limpa qualquer timer anterior
+      if (fraseTimer) clearInterval(fraseTimer);
+      fraseTimer = setInterval(mostrarFrase, intervalo);
+    }
+
+    function pararSequencia() {
+      if (fraseTimer) {
+        clearInterval(fraseTimer);
+        fraseTimer = null;
+      }
+      fraseElement.classList.remove('show');
+    }
+
+    // Botões
+    playBtn.addEventListener('click', () => {
+      // se o áudio estiver pausado ou ainda não começou
+      audio.play().then(() => {
+        playBtn.style.display = 'none';
+        pauseBtn.style.display = 'inline-block';
+        playBtn.setAttribute('aria-pressed', 'true');
+        iniciarSequencia();
+      }).catch(err => {
+        // se houver erro (por exemplo navegador bloqueou reprodução), mostrar erro simples
+        alert('Não foi possível reproduzir o áudio automaticamente. Verifique o arquivo ou permissões.');
+        console.error(err);
+      });
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      audio.pause();
+      pararSequencia();
+      pauseBtn.style.display = 'none';
+      playBtn.style.display = 'inline-block';
+      playBtn.setAttribute('aria-pressed', 'false');
+    });
+
+    // Se o usuário pausar o áudio diretamente via API ou controles do navegador
+    audio.addEventListener('pause', () => {
+      // se o pause não veio do botão (por exemplo fim do áudio), garantimos UI consistente
+      if (!audio.ended) {
+        pararSequencia();
+        pauseBtn.style.display = 'none';
+        playBtn.style.display = 'inline-block';
+        playBtn.setAttribute('aria-pressed', 'false');
+      }
+    });
+
+    // Quando o áudio terminar, reinicia UI
+    audio.addEventListener('ended', () => {
+      pararSequencia();
+      pauseBtn.style.display = 'none';
+      playBtn.style.display = 'inline-block';
+      playBtn.setAttribute('aria-pressed', 'false');
+      index = 0; // opcional: volta ao começo das frases
+    });
+
+    // Se quiser sincronizar mais precisamente com o tempo atual do áudio (opcional):
+    // podemos recalcular a próxima frase com base em audio.currentTime. Aqui mantivemos
+    // uma abordagem simples baseada em setInterval para compatibilidade com a maioria dos casos.
+
+    // Acessibilidade: permitir iniciar com Enter/Space quando o botão estiver em foco
+    playBtn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') playBtn.click(); });
+    pauseBtn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') pauseBtn.click(); });
+
+  </script>
+</body>
+</html>
